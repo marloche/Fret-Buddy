@@ -1,7 +1,7 @@
 import { elapsed, formatClock, itemRemaining } from '../logic/practice';
 import { useNow, usePractice } from './PracticeContext';
 
-/** Small "session running" strip above the metronome bar, shown on other tabs. */
+/** Small "session running" strip above the mini pedal, shown on other tabs. */
 export function SessionChip() {
   const p = usePractice();
   const s = p.session;

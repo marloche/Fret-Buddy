@@ -10,6 +10,7 @@ import {
   resume,
   startSession,
   summarize,
+  dayTotals,
   toLogEntry,
   type LogEntry,
   type RoutineItem,
@@ -109,5 +110,21 @@ describe('log summary', () => {
 
   it('is empty for an empty log', () => {
     expect(summarize([], T0)).toEqual({ weekMs: 0, weekSessions: 0, streakDays: 0 });
+  });
+});
+
+describe('dayTotals', () => {
+  const entry = (t: number, min: number): LogEntry => ({ id: String(t), start: new Date(t).toISOString(), durationMs: min * MIN, items: [], maxBpm: null });
+  const DAYMS = 86_400_000;
+  it('sums each calendar day, oldest first, ending today', () => {
+    const log = [entry(T0, 10), entry(T0 - 2 * 3_600_000, 5), entry(T0 - 2 * DAYMS, 7)];
+    const days = dayTotals(log, T0);
+    expect(days).toHaveLength(7);
+    expect(days[6].ms).toBe(15 * MIN);
+    expect(days[4].ms).toBe(7 * MIN);
+    expect(days[5].ms).toBe(0);
+  });
+  it('ignores sessions older than the window', () => {
+    expect(dayTotals([entry(T0 - 10 * DAYMS, 30)], T0).every((d) => d.ms === 0)).toBe(true);
   });
 });

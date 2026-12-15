@@ -13,19 +13,17 @@ export function ExercisesPage() {
   const label = (c: Filter) => (c === 'all' ? 'All' : c === 'changes' ? 'Chord changes' : CATEGORY_LABELS[c]);
   return (
     <div className="page">
-      <section className="card">
-        <div className="seg chips" role="group" aria-label="Exercise type">
-          {(['all', 'changes', ...cats] as Filter[]).map((c) => (
-            <button key={c} className={filter === c ? 'on' : ''} aria-pressed={filter === c} onClick={() => setFilter(c)}>
-              {label(c)}
-            </button>
-          ))}
-        </div>
-        <p className="muted small">
-          Start at the suggested BPM. Move up 5 only after three clean, relaxed run-throughs. Speed comes from accuracy. When a
-          run is clean, tap "Played it clean" to save your best.
-        </p>
-      </section>
+      <div className="tape-chips" role="group" aria-label="Drill type">
+        {(['all', 'changes', ...cats] as Filter[]).map((c) => (
+          <button key={c} type="button" className={filter === c ? 'on' : ''} aria-pressed={filter === c} onClick={() => setFilter(c)}>
+            {label(c)}
+          </button>
+        ))}
+      </div>
+      <p className="board-note">
+        Start at the suggested tempo. Go up 5 only after three clean, relaxed run-throughs: speed comes from accuracy. When a run is
+        clean, tap "Clean at…" to save your best.
+      </p>
       {(filter === 'all' || filter === 'changes') && <ChordChanges />}
       {shown.map((e) => (
         <ExerciseCard key={e.id} exercise={e} />

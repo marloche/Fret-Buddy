@@ -1,3 +1,4 @@
+// One drill, printed as a tab sheet held by a clip: stamps, steps or tab, tips, your best and a load button.
 import { CATEGORY_LABELS, type Exercise } from '../data/exercises';
 import { SUBDIVISIONS } from '../logic/tempo';
 import { BestRow } from './BestRow';
@@ -7,14 +8,15 @@ import { TabView } from './TabView';
 export function ExerciseCard({ exercise: e }: { exercise: Exercise }) {
   const perBeat = SUBDIVISIONS.find((s) => s.value === e.notesPerBeat)?.label.toLowerCase();
   return (
-    <article className="card exercise" id={`ex-${e.id}`}>
-      <header className="exercise-head">
-        <h2>{e.name}</h2>
-        <div className="badges">
-          <span className="badge">{CATEGORY_LABELS[e.category]}</span>
-          <span className="badge">{e.level}</span>
+    <article className="paper sheet exercise" id={`ex-${e.id}`}>
+      <span className="clip" aria-hidden="true" />
+      <header className="sheet-head">
+        <h2 className="sheet-title">{e.name}</h2>
+        <div className="stamps">
+          <span className="stamp">{CATEGORY_LABELS[e.category]}</span>
+          <span className="stamp">{e.level}</span>
           {e.tab && (
-            <span className="badge">
+            <span className="stamp">
               {e.startBpm}→{e.goalBpm} BPM · {perBeat}
             </span>
           )}

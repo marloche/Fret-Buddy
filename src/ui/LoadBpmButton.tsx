@@ -20,7 +20,7 @@ export function LoadBpmButton({ exercise }: { exercise: Exercise }) {
   }, [done]);
   return (
     <button
-      className="load-btn"
+      className="ink-btn"
       onClick={() => {
         m.update({
           bpm,
@@ -31,7 +31,7 @@ export function LoadBpmButton({ exercise }: { exercise: Exercise }) {
         setDone(true);
       }}
     >
-      {done ? `✓ Loaded ${bpm} BPM. Press ▶ below` : `Practice with metronome (${bpm} BPM${best ? ', your best' : ''})`}
+      {done ? `✓ Loaded ${bpm}. Stomp the pedal below` : `Load ${bpm} BPM${best ? ' (your best)' : ''} into the metronome`}
     </button>
   );
 }

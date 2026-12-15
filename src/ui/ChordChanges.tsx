@@ -1,4 +1,4 @@
-// Chord changes drill: pick two chords, switch between them for one minute, then enter how many
+// Chord changes drill, as a pedal: pick two chords, switch between them for one minute, then enter how many
 // switches you made. Keeps your best per pair. You count yourself: tapping the screen would stop your hands.
 import { useEffect, useRef, useState } from 'react';
 import { chime, primeChime } from '../audio/chime';
@@ -12,6 +12,9 @@ import { ROOTS } from '../theory/notes';
 import { voicingsFor } from '../theory/voicings';
 import { useChangeBests } from './bestsStore';
 import { ChordDiagram } from './ChordDiagram';
+import { Footswitch } from './parts/Footswitch';
+import { LedDigits } from './parts/LedDigits';
+import { Lamps, Pedal, PedalName, Sticker } from './parts/Pedal';
 
 const symbolOf = (c: ChordRef) => buildChord(c.root, qualityById(c.quality)).symbol;
 
@@ -77,7 +80,7 @@ export function ChordChanges() {
     if (best && best.value >= n) setNote(`${n} changes. Your best for this pair is still ${best.value}.`);
     else {
       setBests((prev) => recordBest(prev, key, n, localDate()));
-      setNote(best ? `New best: ${n} changes, up from ${best.value}!` : `First score saved: ${n} changes.`);
+      setNote(best ? `New best! ${n} changes, up from ${best.value}.` : `First score saved: ${n} changes.`);
     }
     setStartedAt(null);
   };
@@ -92,82 +95,70 @@ export function ChordChanges() {
     .filter((p): p is typeof p & { pair: [ChordRef, ChordRef] } => p.pair !== null)
     .sort((x, y) => y.date.localeCompare(x.date));
 
-  return (
-    <article className="card changes" id="chord-changes">
-      <header className="exercise-head">
-        <h2>Chord changes</h2>
-        <div className="badges">
-          <span className="badge">1 minute</span>
-          <span className="badge">beginner</span>
-        </div>
-      </header>
-      <p>
-        Switch between two chords for one minute, strumming once each time a chord lands. Count every switch ({symbolOf(a)} →{' '}
-        {symbolOf(b)} is 1, back again is 2), then type the number in. A few rounds a day makes changes smooth fast.
-      </p>
+  // The LED clock: 1:00 waiting, an amber countdown, then the minute ticking down.
+  const clock =
+    phase === 'countdown' ? `  ${state!.left}` : phase === 'running' ? `0:${String(state!.left).padStart(2, '0')}` : phase === 'done' ? '0:00' : '1:00';
+  const clockLabel =
+    phase === 'countdown' ? `Starting in ${state!.left}` : phase === 'running' ? `${state!.left} seconds left` : phase === 'done' ? 'Time is up' : 'One minute';
 
-      <div className="field">
-        <span className="label">Common pairs</span>
-        <div className="seg chips">
-          {COMMON.map((p) => {
-            const on = pairKey(p[0], p[1]) === key;
+  return (
+    <>
+      <Pedal color="blue" label="Chord changes pedal" className="changes-pedal">
+        <span id="chord-changes" className="anchor" />
+        <PedalName name="Changes" model="One-minute drill · FB-4" />
+        <p className="silk-text">
+          Switch between two chords for one minute, strumming once each time a chord lands. Count every switch ({symbolOf(a)} →{' '}
+          {symbolOf(b)} is 1, back again is 2), then punch in the number.
+        </p>
+
+        <Lamps
+          label="Common pairs"
+          columns={3}
+          disabled={active}
+          value={key}
+          options={COMMON.map((p) => ({ value: pairKey(p[0], p[1]), label: `${symbolOf(p[0])}–${symbolOf(p[1])}` }))}
+          onChange={(k) => {
+            const p = COMMON.find((x) => pairKey(x[0], x[1]) === k);
+            if (p) choose(p);
+          }}
+        />
+        <div className="pick-pair">
+          <ChordPick label="First chord" value={a} onChange={setA} disabled={active} />
+          <ChordPick label="Second chord" value={b} onChange={setB} disabled={active} />
+        </div>
+
+        <div className="changes-cards">
+          {[a, b].map((c, i) => {
+            const v = voicingsFor(c.root, c.quality)[0];
+            const chord = buildChord(c.root, qualityById(c.quality));
             return (
-              <button key={pairKey(p[0], p[1])} className={on ? 'on' : ''} aria-pressed={on} disabled={active} onClick={() => choose(p)}>
-                {symbolOf(p[0])} – {symbolOf(p[1])}
-              </button>
+              <Sticker key={i} className="changes-card">
+                <span className="sticker-symbol">{chord.symbol}</span>
+                {v && <ChordDiagram voicing={v} chord={chord} />}
+              </Sticker>
             );
           })}
         </div>
-      </div>
-      <div className="pick-pair">
-        <ChordPick label="First chord" value={a} onChange={setA} disabled={active} />
-        <ChordPick label="Second chord" value={b} onChange={setB} disabled={active} />
-      </div>
 
-      <div className="voicings changes-diagrams">
-        {[a, b].map((c, i) => {
-          const v = voicingsFor(c.root, c.quality)[0];
-          const chord = buildChord(c.root, qualityById(c.quality));
-          return (
-            <figure key={i} className="voicing">
-              {v && <ChordDiagram voicing={v} chord={chord} />}
-              <figcaption>
-                <strong className="changes-symbol">{chord.symbol}</strong>
-              </figcaption>
-            </figure>
-          );
-        })}
-      </div>
+        <div className="changes-run">
+          <div className={`led-window clock${phase === 'countdown' ? ' amber' : ''}`} role="timer" aria-label={clockLabel}>
+            <LedDigits text={clock} color={phase === 'countdown' ? 'amber' : 'red'} />
+          </div>
+          {phase === 'done' ? null : active ? (
+            <Footswitch size="md" onClick={stop} on label="Stop the round" caption="Stop" />
+          ) : (
+            <Footswitch size="md" onClick={go} label="Start one minute" caption="Stomp to go" />
+          )}
+        </div>
+        <p className="silk-text status" aria-live="polite">
+          {phase === 'countdown' && `Fingers on ${symbolOf(a)}…`}
+          {phase === 'running' && 'Switch! Count in your head.'}
+          {phase === 'idle' && (best ? `Best for ${symbolOf(a)}–${symbolOf(b)}: ${best.value} changes` : 'No score for this pair yet.')}
+        </p>
 
-      <div className="changes-run center">
-        {phase === 'idle' && (
-          <>
-            <p className="muted">{best ? `Your best for ${symbolOf(a)} – ${symbolOf(b)}: ${best.value} changes` : 'No score for this pair yet.'}</p>
-            <button className="load-btn" onClick={go}>
-              Start 1 minute
-            </button>
-          </>
-        )}
-        {phase === 'countdown' && (
-          <>
-            <div className="big-clock" aria-live="assertive">
-              {state!.left}
-            </div>
-            <p className="muted">Get your fingers on {symbolOf(a)}…</p>
-          </>
-        )}
-        {phase === 'running' && (
-          <>
-            <div className="big-clock">
-              0:{String(state!.left).padStart(2, '0')}
-            </div>
-            <p className="muted">Switch! Count in your head.</p>
-            <button onClick={stop}>Stop</button>
-          </>
-        )}
         {phase === 'done' && (
           <form
-            className="changes-entry"
+            className="sticker changes-entry"
             onSubmit={(e) => {
               e.preventDefault();
               save();
@@ -176,7 +167,7 @@ export function ChordChanges() {
             <p>
               <strong>Time!</strong> How many changes in {ROUND_S} seconds?
             </p>
-            <div className="step-row">
+            <div className="entry-row">
               <input
                 type="number"
                 inputMode="numeric"
@@ -187,61 +178,61 @@ export function ChordChanges() {
                 autoFocus
                 onChange={(e) => setCount(e.target.value)}
               />
-              <button type="submit" className="play-btn">
+              <button type="submit" className="ink-btn">
                 Save
               </button>
-              <button type="button" onClick={stop}>
+              <button type="button" className="ink-btn outline" onClick={stop}>
                 Skip
               </button>
             </div>
           </form>
         )}
         {note && (
-          <p className="best-note" role="status">
+          <p className="marker-note on-pedal" role="status">
             {note}
           </p>
         )}
-      </div>
+      </Pedal>
 
       {pairs.length > 0 && (
-        <details className="explain">
-          <summary>Your scores ({pairs.length})</summary>
-          <div className="explain-body">
-            <div className="table-scroll">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Pair</th>
-                    <th>Best</th>
-                    <th>Date</th>
+        <details className="paper sheet">
+          <summary>
+            <span className="manual-tab">Scores</span> Your chord changes ({pairs.length})
+          </summary>
+          <div className="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Pair</th>
+                  <th>Best</th>
+                  <th>Date</th>
+                </tr>
+              </thead>
+              <tbody>
+                {pairs.map((p) => (
+                  <tr key={p.key}>
+                    <td>
+                      <button className="link" disabled={active} onClick={() => choose(p.pair)}>
+                        {symbolOf(p.pair[0])} – {symbolOf(p.pair[1])}
+                      </button>
+                    </td>
+                    <td>{p.value}</td>
+                    <td>{p.date}</td>
                   </tr>
-                </thead>
-                <tbody>
-                  {pairs.map((p) => (
-                    <tr key={p.key}>
-                      <td>
-                        <button className="link" disabled={active} onClick={() => choose(p.pair)}>
-                          {symbolOf(p.pair[0])} – {symbolOf(p.pair[1])}
-                        </button>
-                      </td>
-                      <td>{p.value}</td>
-                      <td>{p.date}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                ))}
+              </tbody>
+            </table>
           </div>
         </details>
       )}
-    </article>
+    </>
   );
 }
 
 function ChordPick(p: { label: string; value: ChordRef; onChange: (c: ChordRef) => void; disabled: boolean }) {
   return (
-    <div className="field">
-      <span className="label">{p.label}</span>
+    <div className="pick">
+      <span className="silk">{p.label}</span>
       <div className="pick-row">
         <select
           aria-label={`${p.label}: root`}

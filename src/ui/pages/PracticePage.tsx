@@ -1,5 +1,8 @@
+// The Log tab: a looper pedal that times the session, the routine as a taped setlist,
+// and a notebook page with this week's practice.
 import { EXERCISES, exerciseById } from '../../data/exercises';
 import {
+  dayTotals,
   elapsed,
   formatClock,
   formatDuration,
@@ -9,9 +12,14 @@ import {
   type RoutineItem,
 } from '../../logic/practice';
 import { ExerciseCard } from '../ExerciseCard';
+import { Footswitch } from '../parts/Footswitch';
+import { LedDigits } from '../parts/LedDigits';
+import { Pedal, PedalName } from '../parts/Pedal';
 import { useNow, usePractice } from '../PracticeContext';
 
 const MINUTE_CHOICES = [1, 2, 3, 5, 10, 15, 20, 30];
+/** A day with at least this much practice gets a full, dark bar. */
+const GOOD_DAY_MS = 15 * 60_000;
 
 export function PracticePage() {
   const p = usePractice();
@@ -27,18 +35,27 @@ function StartView() {
   const p = usePractice();
   return (
     <>
-      <section className="card center">
-        <h2>Practice session</h2>
-        <p className="muted">The timer keeps running while you switch tabs. The metronome's top tempo is recorded.</p>
-        <div className="step-row">
-          <button className="play-btn big" onClick={() => p.start(true)} disabled={!p.routine.length}>
-            ▶ Routine · {totalMinutes(p.routine)} min
-          </button>
-          <button className="big" onClick={() => p.start(false)}>
-            Free timer
-          </button>
+      <Pedal color="black" label="Session pedal">
+        <div className="pedal-head">
+          <PedalName name="Session" model="Practice looper · FB-5" />
+          <span className="rec-light" aria-hidden="true" />
         </div>
-      </section>
+        <div className="led-window clock" role="timer" aria-label="Not started">
+          <LedDigits text="0:00" />
+        </div>
+        <p className="silk-text">The timer keeps running while you switch tabs. The metronome's top tempo is noted in the log.</p>
+        <div className="stomp-row two">
+          <Footswitch
+            size="md"
+            led={false}
+            onClick={() => p.start(true)}
+            disabled={!p.routine.length}
+            label={`Start routine, ${totalMinutes(p.routine)} minutes`}
+            caption={`Routine · ${totalMinutes(p.routine)} min`}
+          />
+          <Footswitch size="md" led={false} onClick={() => p.start(false)} label="Start free timer" caption="Free timer" />
+        </div>
+      </Pedal>
       <RoutineEditor />
     </>
   );
@@ -71,22 +88,18 @@ function RoutineEditor() {
   };
 
   return (
-    <section className="card">
-      <h2>My routine</h2>
+    <section className="paper setlist">
+      <span className="tape" aria-hidden="true" />
+      <h2 className="setlist-title">Tonight's set · {totalMinutes(routine)} min</h2>
       {routine.length === 0 && <p className="muted">Empty. Add something below.</p>}
       <ol className="routine">
         {routine.map((r, i) => (
           <li key={r.id}>
-            <input
-              className="routine-label"
-              value={r.label}
-              aria-label="Item name"
-              onChange={(e) => update(i, { label: e.target.value })}
-            />
+            <input className="routine-label" value={r.label} aria-label="Item name" onChange={(e) => update(i, { label: e.target.value })} />
             <select value={r.minutes} aria-label="Minutes" onChange={(e) => update(i, { minutes: Number(e.target.value) })}>
               {MINUTE_CHOICES.map((m) => (
                 <option key={m} value={m}>
-                  {m} min
+                  {m}'
                 </option>
               ))}
             </select>
@@ -105,10 +118,10 @@ function RoutineEditor() {
         ))}
       </ol>
       <label className="field">
-        <span className="label">Add to routine</span>
+        <span className="label">Add to the set</span>
         <select value="" onChange={(e) => add(e.target.value)}>
           <option value="">Choose…</option>
-          <optgroup label="Exercises">
+          <optgroup label="Drills">
             {EXERCISES.map((e) => (
               <option key={e.id} value={e.id}>
                 {e.name}
@@ -123,7 +136,7 @@ function RoutineEditor() {
           </optgroup>
         </select>
       </label>
-      <p className="muted small">Total: {totalMinutes(routine)} min. Item names can be edited, e.g. the song you're learning.</p>
+      <p className="small muted">Item names can be edited, e.g. the song you're learning.</p>
     </section>
   );
 }
@@ -144,6 +157,8 @@ function SessionView() {
   const left = itemRemaining(s, p.routine, now);
   const exercise = item?.exerciseId ? exerciseById(item.exerciseId) : undefined;
   const link = item ? LINKS[item.kind] : undefined;
+  const clock = s.done ? formatClock(total) : item ? formatClock(left ?? 0) : formatClock(total);
+  const warn = !s.done && item && left !== null && left < 10_000;
 
   const finish = () => {
     const saved = p.finish();
@@ -152,56 +167,57 @@ function SessionView() {
 
   return (
     <>
-      <section className="card center session">
+      <Pedal color="black" label="Session pedal">
+        <div className="pedal-head">
+          <PedalName name="Session" model="Practice looper · FB-5" />
+          <span className={`rec-light${running ? ' on' : ''}`} aria-hidden="true">
+            {running ? 'REC' : s.done ? 'DONE' : 'PAUSED'}
+          </span>
+        </div>
         {s.done ? (
-          <h2>Routine complete ✓</h2>
+          <p className="pedal-line">Routine complete ✓</p>
         ) : item ? (
-          <>
-            <p className="muted small">
+          <p className="pedal-line">
+            <span className="silk">
               Item {s.index! + 1} of {p.routine.length}
-            </p>
-            <h2>{item.label}</h2>
-            <div className={`big-clock${left !== null && left < 10_000 ? ' warn' : ''}`}>{formatClock(left ?? 0)}</div>
-          </>
+            </span>
+            {item.label}
+          </p>
         ) : (
-          <>
-            <h2>Free practice</h2>
-            <div className="big-clock">{formatClock(total)}</div>
-          </>
+          <p className="pedal-line">Free practice</p>
         )}
-        <p className="muted">
+        <div className={`led-window clock${warn ? ' warn' : ''}`} role="timer" aria-label={item && !s.done ? `${clock} left` : `${clock} practiced`}>
+          <LedDigits text={clock} color={warn ? 'amber' : 'red'} />
+        </div>
+        <p className="silk-text">
           Session {formatClock(total)}
           {s.maxBpm !== null && ` · top tempo ${s.maxBpm} BPM`}
-          {!running && !s.done && ' · paused'}
         </p>
-        <div className="step-row">
-          {s.index !== null && (
-            <button onClick={p.prev} disabled={s.index === 0 && !s.done} aria-label="Previous item">
+        <div className="stomp-row three">
+          {s.index !== null ? (
+            <button className="rubber" onClick={p.prev} disabled={s.index === 0 && !s.done} aria-label="Previous item">
               ⏮
             </button>
-          )}
-          {running ? (
-            <button className="play-btn playing" onClick={p.pause}>
-              ❚❚ Pause
-            </button>
           ) : (
-            !s.done && (
-              <button className="play-btn" onClick={p.resume}>
-                ▶ Resume
-              </button>
-            )
+            <span />
           )}
-          {s.index !== null && !s.done && (
-            <button onClick={p.next} aria-label="Next item">
+          {!s.done && (
+            <Footswitch size="md" onClick={running ? p.pause : p.resume} on={running} label={running ? 'Pause' : 'Resume'} caption={running ? 'Pause' : 'Resume'} />
+          )}
+          {s.index !== null && !s.done ? (
+            <button className="rubber" onClick={p.next} aria-label="Next item">
               ⏭
             </button>
+          ) : (
+            <span />
           )}
         </div>
-        <div className="step-row">
-          <button className="play-btn" onClick={finish}>
+        <div className="pedal-buttons">
+          <button className="ink-btn light" onClick={finish}>
             Finish &amp; save
           </button>
           <button
+            className="ink-btn outline light"
             onClick={() => {
               if (confirm('Discard this session without saving it?')) p.finish(true);
             }}
@@ -210,11 +226,11 @@ function SessionView() {
           </button>
         </div>
         {link && !s.done && (
-          <a className="next-lesson" href={link[0]}>
+          <a className="pedal-link" href={link[0]}>
             {link[1]} →
           </a>
         )}
-      </section>
+      </Pedal>
       {exercise && !s.done && <ExerciseCard exercise={exercise} />}
     </>
   );
@@ -222,24 +238,31 @@ function SessionView() {
 
 function LogView() {
   const p = usePractice();
-  const sum = summarize(p.log, Date.now());
+  const now = Date.now();
+  const sum = summarize(p.log, now);
+  const days = dayTotals(p.log, now);
+  const max = Math.max(GOOD_DAY_MS, ...days.map((d) => d.ms));
   return (
-    <section className="card">
-      <h2>Practice log</h2>
-      <div className="stats">
-        <div>
-          <strong>{formatDuration(sum.weekMs)}</strong>
-          <span className="muted small">last 7 days</span>
-        </div>
-        <div>
-          <strong>{sum.weekSessions}</strong>
-          <span className="muted small">sessions</span>
-        </div>
-        <div>
-          <strong>{sum.streakDays}</strong>
-          <span className="muted small">day streak</span>
-        </div>
+    <section className="paper notebook" aria-label="Practice log">
+      <div className="notebook-head">
+        <h2 className="marker-title">This week</h2>
+        <span className="mono">{sum.weekMs ? formatDuration(sum.weekMs) : '0 min'}</span>
       </div>
+      <div className="week-bars" role="img" aria-label={days.map((d) => `${weekday(d.day, 'long')}: ${Math.round(d.ms / 60_000)} min`).join(', ')}>
+        {days.map((d, i) => (
+          <span key={d.day} className="day">
+            <span className="day-min">{d.ms ? Math.round(d.ms / 60_000) : '·'}</span>
+            <span
+              className={`bar${d.ms >= GOOD_DAY_MS ? ' full' : ''}${i === days.length - 1 ? ' today' : ''}`}
+              style={{ height: `${Math.max(3, Math.round((d.ms / max) * 64))}px` }}
+            />
+            <span className="day-name">{weekday(d.day, 'narrow')}</span>
+          </span>
+        ))}
+      </div>
+      <p className="stats-line">
+        <strong>{sum.weekSessions}</strong> {sum.weekSessions === 1 ? 'session' : 'sessions'} · <strong>{sum.streakDays}</strong>-day streak
+      </p>
       {p.log.length === 0 ? (
         <p className="muted">No sessions yet. Finished sessions show up here.</p>
       ) : (
@@ -256,7 +279,7 @@ function LogView() {
                   {e.maxBpm !== null && ` · ${e.maxBpm} BPM`}
                 </span>
               </div>
-              <div className="muted small">{e.items.join(' · ')}</div>
+              <div className="log-items">{e.items.join(' · ')}</div>
               <button
                 className="link small"
                 onClick={() => {
@@ -272,3 +295,5 @@ function LogView() {
     </section>
   );
 }
+
+const weekday = (t: number, style: 'narrow' | 'long') => new Date(t).toLocaleDateString(undefined, { weekday: style });

@@ -1,5 +1,7 @@
+// The Learn tab, printed as the pedalboard's owner's manual: a contents page, then one chapter per lesson.
 import { Fragment, type ReactNode } from 'react';
 import { LESSONS, lessonById, type Block } from '../../data/lessons';
+import { useStored } from '../../store';
 import { buildChord, buildScale, qualityById, scaleTypeById } from '../../theory/build';
 import { parseNote, pcOf } from '../../theory/notes';
 import { voicingsFor } from '../../theory/voicings';
@@ -7,41 +9,74 @@ import { ChordDiagram } from '../ChordDiagram';
 import { Fretboard } from '../Fretboard';
 import { TabView } from '../TabView';
 
-/** Lesson list, or one lesson when the URL is #/learn/<id>. */
+/** Contents, or one chapter when the URL is #/learn/<id>. */
 export function LearnPage({ sub }: { sub?: string }) {
+  const [read, setRead] = useStored<string[]>('learn.read', []);
   const lesson = sub ? lessonById(sub) : undefined;
+
   if (!lesson) {
     return (
       <div className="page">
-        {LESSONS.map((l, i) => (
-          <a key={l.id} className="card lesson-link" href={`#/learn/${l.id}`}>
-            <span className="lesson-num">{i + 1}</span>
-            <span>
-              <strong>{l.title}</strong>
-              <span className="muted small lesson-summary">{l.summary}</span>
+        <article className="paper sheet manual-page">
+          <span className="clip" aria-hidden="true" />
+          <p className="eyebrow">FB-1 · Owner's manual</p>
+          <h2 className="manual-title">How to play this thing.</h2>
+          <p>
+            Short chapters, in order. Each one is a few minutes and ends with something to try on the guitar.{' '}
+            <span className="muted">
+              {read.length} of {LESSONS.length} read.
             </span>
-          </a>
-        ))}
+          </p>
+          <ol className="toc">
+            {LESSONS.map((l, i) => {
+              const done = read.includes(l.id);
+              return (
+                <li key={l.id}>
+                  <a href={`#/learn/${l.id}`}>
+                    <span className="toc-num">{String(i + 1).padStart(2, '0')}</span>
+                    <span className="toc-text">
+                      <strong>{l.title}</strong>
+                      <span className="toc-summary">{l.summary}</span>
+                    </span>
+                    <span className="toc-mark" aria-label={done ? 'Read' : undefined}>
+                      {done ? '✓' : ''}
+                    </span>
+                  </a>
+                </li>
+              );
+            })}
+          </ol>
+        </article>
       </div>
     );
   }
+
   const idx = LESSONS.indexOf(lesson);
   const next = LESSONS[idx + 1];
+  const done = read.includes(lesson.id);
+  const toggleRead = () => setRead((r) => (r.includes(lesson.id) ? r.filter((x) => x !== lesson.id) : [...r, lesson.id]));
   return (
     <div className="page">
-      <article className="card lesson">
+      <article className="paper sheet lesson">
+        <span className="clip" aria-hidden="true" />
         <a className="back" href="#/learn">
-          ← All lessons
+          ◂ Contents
         </a>
-        <h2 className="lesson-title">{lesson.title}</h2>
+        <p className="eyebrow">Chapter {idx + 1}</p>
+        <h2 className="manual-title">{lesson.title}</h2>
         {lesson.blocks.map((b, i) => (
           <BlockView key={i} block={b} />
         ))}
-        {next && (
-          <a className="next-lesson" href={`#/learn/${next.id}`}>
-            Next: {next.title} →
-          </a>
-        )}
+        <div className="lesson-end">
+          <button type="button" className={`stamp-btn${done ? ' on' : ''}`} aria-pressed={done} onClick={toggleRead}>
+            {done ? 'Read ✓' : 'Mark read'}
+          </button>
+          {next && (
+            <a className="next-lesson" href={`#/learn/${next.id}`}>
+              Next: {next.title} →
+            </a>
+          )}
+        </div>
       </article>
     </div>
   );
@@ -61,7 +96,7 @@ function BlockView({ block: b }: { block: Block }) {
     case 'p':
       return <p>{rich(b.text)}</p>;
     case 'tip':
-      return <p className="tip">{rich(b.text)}</p>;
+      return <p className="sticky-note">{rich(b.text)}</p>;
     case 'list': {
       const items = b.items.map((t) => <li key={t}>{rich(t)}</li>);
       return b.ordered ? <ol>{items}</ol> : <ul>{items}</ul>;

@@ -149,3 +149,25 @@ export function summarize(log: LogEntry[], now: number): LogSummary {
   }
   return { weekMs: week.reduce((a, e) => a + e.durationMs, 0), weekSessions: week.length, streakDays: streak };
 }
+
+export interface DayTotal {
+  /** Local midnight of the day, ms. */
+  day: number;
+  ms: number;
+}
+
+/** Practice time per calendar day for the last `days` days, oldest first, ending today. Days without practice are 0. */
+export function dayTotals(log: LogEntry[], now: number, days = 7): DayTotal[] {
+  const out: DayTotal[] = [];
+  const d = new Date(dayStart(now));
+  for (let i = 0; i < days; i++) {
+    out.unshift({ day: d.getTime(), ms: 0 });
+    d.setDate(d.getDate() - 1); // calendar days, so daylight-saving changes line up
+  }
+  const index = new Map(out.map((t, i) => [t.day, i]));
+  for (const e of log) {
+    const i = index.get(dayStart(Date.parse(e.start)));
+    if (i !== undefined) out[i].ms += e.durationMs;
+  }
+  return out;
+}
