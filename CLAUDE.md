@@ -14,7 +14,7 @@ Inside this repo, the vault's folder and naming rules don't apply, but its safet
 - Run: `npm run dev` (no service worker in dev); `npm run build && npm run preview` for the real thing
 - Test: `npm test` (Vitest; logic in `src/logic/` and `src/theory/` is pure and unit-tested)
 - Lint / format: none yet; `tsc --noEmit` runs as part of `npm run build`
-- Release / deploy: push to `main` triggers `.github/workflows/pages.yml` (always needs my OK)
+- Release / deploy: push to `main` triggers `.github/workflows/pages.yml`
 
 ## Conventions
 - Code style: tempo/theory rules are pure functions in `src/logic/` and `src/theory/`; music content lives in `src/data/`; UI in `src/ui/`.
