@@ -3,7 +3,10 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { chime, primeChime } from '../audio/chime';
 import { keepAwake } from '../audio/wakeLock';
+import { localDate } from '../logic/bests';
+import { recordToday } from '../logic/path';
 import {
+  elapsed,
   goTo,
   itemRemaining,
   noteBpm,
@@ -17,6 +20,7 @@ import {
 } from '../logic/practice';
 import { load, save, useStored } from '../store';
 import { useMetronome } from './MetronomeContext';
+import { usePath } from './path/pathStore';
 
 export const DEFAULT_ROUTINE: RoutineItem[] = [
   { id: 'r1', kind: 'exercise', exerciseId: 'hand-loosen', label: 'Loosen up (no guitar)', minutes: 2 },
@@ -35,6 +39,8 @@ interface PracticeApi {
   session: Session | null;
   log: LogEntry[];
   start: (withRoutine: boolean) => void;
+  /** Runs a path stage's plan from item `index`. The plan is kept with the session, so later edits don't change it. */
+  startPlan: (plan: RoutineItem[], index: number) => void;
   pause: () => void;
   resume: () => void;
   next: () => void;
@@ -51,10 +57,14 @@ export function PracticeProvider({ children }: { children: ReactNode }) {
   const [routine, setRoutine] = useStored<RoutineItem[]>('routine', DEFAULT_ROUTINE);
   const [session, setSession] = useStored<Session | null>('session', null);
   const [log, setLog] = useStored<LogEntry[]>('log', []);
+  const [, setPath] = usePath();
   const sessionRef = useRef(session);
   sessionRef.current = session;
   const routineRef = useRef(routine);
   routineRef.current = routine;
+
+  /** What the session runs: a path stage's own plan, or the saved routine. */
+  const itemsOf = (s: Session) => s.plan ?? routineRef.current;
 
   const running = !!session && session.resumedAt !== null;
   useEffect(() => keepAwake('practice', running), [running]);
@@ -86,9 +96,9 @@ export function PracticeProvider({ children }: { children: ReactNode }) {
     const id = window.setInterval(() => {
       const s = sessionRef.current;
       if (!s || s.resumedAt === null || s.index === null) return;
-      const left = itemRemaining(s, routineRef.current, Date.now());
+      const left = itemRemaining(s, itemsOf(s), Date.now());
       if (left !== null && left <= 0) {
-        const nextS = goTo(s, routineRef.current, s.index + 1, Date.now());
+        const nextS = goTo(s, itemsOf(s), s.index + 1, Date.now());
         chime(nextS.done ? 3 : 1);
         setSession(nextS);
       }
@@ -103,6 +113,13 @@ export function PracticeProvider({ children }: { children: ReactNode }) {
     },
     [setSession],
   );
+  const startPlan = useCallback(
+    (plan: RoutineItem[], index: number) => {
+      primeChime();
+      setSession({ ...startSession(Date.now(), plan, index), plan });
+    },
+    [setSession],
+  );
   const pause = useCallback(() => setSession((s) => (s ? pauseS(s, Date.now()) : s)), [setSession]);
   const resume = useCallback(() => {
     primeChime();
@@ -114,7 +131,8 @@ export function PracticeProvider({ children }: { children: ReactNode }) {
         if (!s || s.index === null) return s;
         // From "routine complete", going back reopens the last item.
         const target = s.done && d < 0 ? s.index : s.index + d;
-        return goTo(s, routineRef.current, Math.min(target, routineRef.current.length), Date.now());
+        const items = itemsOf(s);
+        return goTo(s, items, Math.min(target, items.length), Date.now());
       }),
     [setSession],
   );
@@ -124,12 +142,23 @@ export function PracticeProvider({ children }: { children: ReactNode }) {
       if (!s) return false;
       const entry = toLogEntry(s, Date.now(), `${s.startedAt}`);
       const save = !discard && entry.durationMs >= MIN_LOG_MS;
-      if (save) setLog((l) => [entry, ...l]);
+      // Same id twice = the same session, so a repeated call can't log it twice.
+      if (save) setLog((l) => (l.some((e) => e.id === entry.id) ? l : [entry, ...l]));
+      if (s.plan && !discard) {
+        const at = s.done ? s.plan.length : (s.index ?? 0);
+        setPath((path) => recordToday(path, localDate(), at, save ? elapsed(s, Date.now()) : 0));
+      }
+      sessionRef.current = null;
       setSession(null);
       return save;
     },
-    [setLog, setSession],
+    [setLog, setPath, setSession],
   );
+  // A finished path plan saves itself: the pedal shows "done for today" without another tap.
+  const planDone = !!session?.plan && session.done;
+  useEffect(() => {
+    if (planDone) finish();
+  }, [planDone, finish]);
   const deleteEntry = useCallback((id: string) => setLog((l) => l.filter((e) => e.id !== id)), [setLog]);
 
   const api: PracticeApi = {
@@ -138,6 +167,7 @@ export function PracticeProvider({ children }: { children: ReactNode }) {
     session,
     log,
     start,
+    startPlan,
     pause,
     resume,
     next: () => step(1),

@@ -1,5 +1,6 @@
-// The Log tab: a looper pedal that times the session, the routine as a taped setlist,
-// and a notebook page with this week's practice.
+// The Path tab: the stage you're on as a pedal, the rest of the path wired below it, then the
+// free timer with your own routine, and a notebook page with this week's practice.
+import { useState } from 'react';
 import { EXERCISES, exerciseById } from '../../data/exercises';
 import {
   dayTotals,
@@ -15,48 +16,77 @@ import { ExerciseCard } from '../ExerciseCard';
 import { Footswitch } from '../parts/Footswitch';
 import { LedDigits } from '../parts/LedDigits';
 import { Pedal, PedalName } from '../parts/Pedal';
+import { LivePedal } from '../path/LivePedal';
+import { MySet } from '../path/MySet';
+import { PassedStages, StagesAhead } from '../path/PathCables';
+import { usePath } from '../path/pathStore';
+import { StageNotes } from '../path/StageNotes';
 import { useNow, usePractice } from '../PracticeContext';
+import { canSave } from '../../store';
 
 const MINUTE_CHOICES = [1, 2, 3, 5, 10, 15, 20, 30];
 /** A day with at least this much practice gets a full, dark bar. */
 const GOOD_DAY_MS = 15 * 60_000;
+const SAVES = canSave();
 
-export function PracticePage() {
+/** The page itself, or one of its sheets: #/practice/stage-2, #/practice/set. */
+export function PracticePage({ sub }: { sub?: string }) {
   const p = usePractice();
+  const [path] = usePath();
+  const stage = sub?.match(/^stage-([1-4])$/);
+  if (stage) return <StageNotes key={sub} id={Number(stage[1])} />;
+  if (sub === 'set') return <MySet />;
+  // Your own routine or the free timer takes over the page until it's finished.
+  if (p.session && !p.session.plan)
+    return (
+      <div className="page">
+        <SessionView />
+        <LogView />
+      </div>
+    );
   return (
     <div className="page">
-      {p.session ? <SessionView /> : <StartView />}
+      {!SAVES && (
+        <p className="note-flag board" role="status">
+          This browser isn’t saving. Your scores will be gone when you close it. Open Fret Buddy from the home screen instead.
+        </p>
+      )}
+      <PassedStages stage={path.stage} />
+      <LivePedal />
+      <StagesAhead stage={path.stage} />
+      <JustPlay />
       <LogView />
     </div>
   );
 }
 
-function StartView() {
+function JustPlay() {
   const p = usePractice();
+  const [editing, setEditing] = useState(false);
+  const busy = !!p.session;
   return (
     <>
-      <Pedal color="black" label="Session pedal">
-        <div className="pedal-head">
-          <PedalName name="Session" model="Practice looper · FB-5" />
-          <span className="rec-light" aria-hidden="true" />
+      <Pedal color="black" label="Just play pedal" className="just-play">
+        <div className="pedal-name">
+          <h2 className="pedal-title">Just play</h2>
+          <span className="silk-text">{busy ? 'Finish the path session first' : 'No plan, only the clock'}</span>
         </div>
-        <div className="led-window clock" role="timer" aria-label="Not started">
-          <LedDigits text="0:00" />
-        </div>
-        <p className="silk-text">The timer keeps running while you switch tabs. The metronome's top tempo is noted in the log.</p>
         <div className="stomp-row two">
           <Footswitch
             size="md"
             led={false}
             onClick={() => p.start(true)}
-            disabled={!p.routine.length}
-            label={`Start routine, ${totalMinutes(p.routine)} minutes`}
-            caption={`Routine · ${totalMinutes(p.routine)} min`}
+            disabled={busy || !p.routine.length}
+            label={`Start my routine, ${totalMinutes(p.routine)} minutes`}
+            caption="My routine"
           />
-          <Footswitch size="md" led={false} onClick={() => p.start(false)} label="Start free timer" caption="Free timer" />
+          <Footswitch size="md" led={false} onClick={() => p.start(false)} disabled={busy} label="Start free timer" caption="Free timer" />
         </div>
+        <button type="button" className="pedal-link" aria-expanded={editing} onClick={() => setEditing((e) => !e)}>
+          {editing ? 'Close my routine' : 'Edit my routine'}
+        </button>
       </Pedal>
-      <RoutineEditor />
+      {editing && <RoutineEditor />}
     </>
   );
 }
@@ -90,7 +120,7 @@ function RoutineEditor() {
   return (
     <section className="paper setlist">
       <span className="tape" aria-hidden="true" />
-      <h2 className="setlist-title">Tonight's set · {totalMinutes(routine)} min</h2>
+      <h2 className="setlist-title">My routine · {totalMinutes(routine)} min</h2>
       {routine.length === 0 && <p className="muted">Empty. Add something below.</p>}
       <ol className="routine">
         {routine.map((r, i) => (
@@ -118,7 +148,7 @@ function RoutineEditor() {
         ))}
       </ol>
       <label className="field">
-        <span className="label">Add to the set</span>
+        <span className="label">Add to my routine</span>
         <select value="" onChange={(e) => add(e.target.value)}>
           <option value="">Choose…</option>
           <optgroup label="Drills">

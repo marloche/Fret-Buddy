@@ -8,8 +8,9 @@ export function SessionChip() {
   const running = !!s && s.resumedAt !== null;
   const now = useNow(running);
   if (!s) return null;
-  const item = s.index !== null ? p.routine[s.index] : undefined;
-  const left = itemRemaining(s, p.routine, now);
+  const items = s.plan ?? p.routine;
+  const item = s.index !== null ? items[s.index] : undefined;
+  const left = itemRemaining(s, items, now);
   return (
     <a className="session-chip" href="#/practice">
       <span className={`rec${running ? ' on' : ''}`} aria-hidden="true" />

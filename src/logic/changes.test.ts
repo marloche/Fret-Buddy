@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pairKey, parsePairKey, roundState } from './changes';
+import { pairKey, pairSlug, parsePairKey, parsePairSlug, roundState } from './changes';
 
 describe('chord changes', () => {
   const A = { root: 9, quality: 'maj' };
@@ -15,6 +15,12 @@ describe('chord changes', () => {
     expect(parsePairKey(pairKey(A, D))).toEqual([D, A]);
     expect(parsePairKey('junk')).toBeNull();
     expect(parsePairKey('x:maj|2:maj')).toBeNull();
+  });
+
+  it('puts a pair in a web address and reads it back in the same order', () => {
+    expect(pairSlug(A, Am)).toBe('9.maj-9.min');
+    expect(parsePairSlug('9.maj-9.min')).toEqual([A, Am]);
+    for (const bad of [undefined, '', 'junk', '12.maj-0.maj', '9.maj']) expect(parsePairSlug(bad)).toBeNull();
   });
 
   it('counts down 3-2-1, then runs a minute, then is done', () => {

@@ -11,6 +11,8 @@ export interface OpenShape {
   frets: (number | null)[];
   fingers: (number | null)[];
   barre?: { fret: number; from: number; to: number }; // string indexes, low→high
+  /** Ring finger and pinky hold fret 3 of the top two strings. Changes between these shapes are the easiest. */
+  easy?: true;
 }
 
 /**
@@ -35,6 +37,7 @@ export const OPEN_SHAPES: OpenShape[] = [
   { root: 'C', quality: 'maj', frets: [x, 3, 2, 0, 1, 0], fingers: [x, 3, 2, x, 1, x] },
   { root: 'A', quality: 'maj', frets: [x, 0, 2, 2, 2, 0], fingers: [x, x, 1, 2, 3, x] },
   { root: 'G', quality: 'maj', frets: [3, 2, 0, 0, 0, 3], fingers: [2, 1, x, x, x, 3] },
+  { root: 'G', quality: 'maj', frets: [3, 2, 0, 0, 3, 3], fingers: [2, 1, x, x, 3, 4], easy: true },
   { root: 'E', quality: 'maj', frets: [0, 2, 2, 1, 0, 0], fingers: [x, 2, 3, 1, x, x] },
   { root: 'D', quality: 'maj', frets: [x, x, 0, 2, 3, 2], fingers: [x, x, x, 1, 3, 2] },
   // Minor
@@ -58,13 +61,14 @@ export const OPEN_SHAPES: OpenShape[] = [
   // Minor 7
   { root: 'A', quality: 'm7', frets: [x, 0, 2, 0, 1, 0], fingers: [x, x, 2, x, 1, x] },
   { root: 'E', quality: 'm7', frets: [0, 2, 0, 0, 0, 0], fingers: [x, 2, x, x, x, x] },
+  { root: 'E', quality: 'm7', frets: [0, 2, 2, 0, 3, 3], fingers: [x, 1, 2, x, 3, 4], easy: true },
   { root: 'D', quality: 'm7', frets: [x, x, 0, 2, 1, 1], fingers: [x, x, x, 2, 1, 1], barre: { fret: 1, from: 4, to: 5 } },
   // Sus 2
   { root: 'A', quality: 'sus2', frets: [x, 0, 2, 2, 0, 0], fingers: [x, x, 1, 2, x, x] },
   { root: 'D', quality: 'sus2', frets: [x, x, 0, 2, 3, 0], fingers: [x, x, x, 1, 3, x] },
   // Sus 4
   { root: 'A', quality: 'sus4', frets: [x, 0, 2, 2, 3, 0], fingers: [x, x, 1, 2, 3, x] },
-  { root: 'D', quality: 'sus4', frets: [x, x, 0, 2, 3, 3], fingers: [x, x, x, 1, 3, 4] },
+  { root: 'D', quality: 'sus4', frets: [x, x, 0, 2, 3, 3], fingers: [x, x, x, 1, 3, 4], easy: true },
   { root: 'E', quality: 'sus4', frets: [0, 2, 2, 2, 0, 0], fingers: [x, 2, 3, 4, x, x] },
   // Diminished
   { root: 'D', quality: 'dim', frets: [x, x, 0, 1, 3, 1], fingers: [x, x, x, 1, 3, 2] },
@@ -73,6 +77,7 @@ export const OPEN_SHAPES: OpenShape[] = [
   { root: 'E', quality: 'aug', frets: [0, 3, 2, 1, 1, 0], fingers: [x, 4, 3, 1, 2, x] },
   // Add 9
   { root: 'C', quality: 'add9', frets: [x, 3, 2, 0, 3, 0], fingers: [x, 2, 1, x, 3, x] },
+  { root: 'C', quality: 'add9', frets: [x, 3, 2, 0, 3, 3], fingers: [x, 2, 1, x, 3, 4], easy: true },
   { root: 'E', quality: 'add9', frets: [0, 2, 4, 1, 0, 0], fingers: [x, 2, 4, 1, x, x] },
 ];
 

@@ -9,7 +9,7 @@ import { pairKey, parsePairKey, ROUND_S, roundState, type ChordRef } from '../lo
 import { useStored } from '../store';
 import { buildChord, qualityById } from '../theory/build';
 import { ROOTS } from '../theory/notes';
-import { voicingsFor } from '../theory/voicings';
+import { easyVoicing, voicingsFor } from '../theory/voicings';
 import { useChangeBests } from './bestsStore';
 import { ChordDiagram } from './ChordDiagram';
 import { Footswitch } from './parts/Footswitch';
@@ -29,9 +29,16 @@ const COMMON: [ChordRef, ChordRef][] = [
   [C(2), C(4, 'min')], // D–Em
 ];
 
-export function ChordChanges() {
+/** `pair` opens the drill on two chords, e.g. from the Path. */
+export function ChordChanges({ pair }: { pair?: [ChordRef, ChordRef] }) {
   const [a, setA] = useStored<ChordRef>('changes.a', C(9));
   const [b, setB] = useStored<ChordRef>('changes.b', C(2));
+  useEffect(() => {
+    if (!pair) return;
+    setA(pair[0]);
+    setB(pair[1]);
+    // Only when the drill opens: after that the pickers are free to change it.
+  }, []);
   const [bests, setBests] = useChangeBests();
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [now, setNow] = useState(() => Date.now());
@@ -90,6 +97,11 @@ export function ChordChanges() {
     setNote(null);
   };
 
+  // When both chords have it, show the version where ring finger and pinky never move.
+  const easyA = easyVoicing(a.root, a.quality);
+  const easyB = easyVoicing(b.root, b.quality);
+  const shapes = easyA && easyB ? [easyA, easyB] : [a, b].map((c) => voicingsFor(c.root, c.quality)[0]);
+
   const pairs = Object.entries(bests)
     .map(([k, v]) => ({ key: k, pair: parsePairKey(k), ...v }))
     .filter((p): p is typeof p & { pair: [ChordRef, ChordRef] } => p.pair !== null)
@@ -109,6 +121,7 @@ export function ChordChanges() {
         <p className="silk-text">
           Switch between two chords for one minute, strumming once each time a chord lands. Count every switch ({symbolOf(a)} →{' '}
           {symbolOf(b)} is 1, back again is 2), then punch in the number.
+          {easyA && easyB && ' Your ring finger and pinky never lift.'}
         </p>
 
         <Lamps
@@ -129,7 +142,7 @@ export function ChordChanges() {
 
         <div className="changes-cards">
           {[a, b].map((c, i) => {
-            const v = voicingsFor(c.root, c.quality)[0];
+            const v = shapes[i];
             const chord = buildChord(c.root, qualityById(c.quality));
             return (
               <Sticker key={i} className="changes-card">

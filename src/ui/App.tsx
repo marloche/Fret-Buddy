@@ -20,12 +20,12 @@ interface Route {
 
 // Route ids stay as they were, so saved links and bookmarks keep working.
 const ROUTES: Route[] = [
+  { id: 'practice', label: 'Path', render: (sub) => <PracticePage sub={sub} /> },
   { id: 'metronome', label: 'Tempo', render: () => <MetronomePage /> },
   { id: 'chords', label: 'Chords', render: () => <ChordsPage /> },
   { id: 'scales', label: 'Scales', render: () => <ScalesPage /> },
-  { id: 'exercises', label: 'Drills', render: () => <ExercisesPage /> },
+  { id: 'exercises', label: 'Drills', render: (sub) => <ExercisesPage sub={sub} /> },
   { id: 'learn', label: 'Learn', render: (sub) => <LearnPage sub={sub} /> },
-  { id: 'practice', label: 'Log', render: () => <PracticePage /> },
 ];
 
 /** Each strip of tape sits a little crooked, the way it does on a real pedalboard. */
@@ -98,7 +98,8 @@ export function App() {
           <main>{route.render(sub)}</main>
           <footer className="bottom">
             <SilentHint />
-            {route.id !== 'practice' && <SessionChip />}
+            {/* The Path pedal shows its own clock; its notes and every other tab get the strip. */}
+            {(route.id !== 'practice' || sub) && <SessionChip />}
             {/* The Tempo tab is the full pedal; everywhere else a mini one keeps the click at hand. */}
             {route.id !== 'metronome' && <MetronomeBar />}
             <TapeNav route={route} where="bottom" />

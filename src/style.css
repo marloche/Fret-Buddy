@@ -147,6 +147,14 @@ kbd {
   border-radius: 3px;
   font: 700 0.75rem var(--f-type);
 }
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 .muted {
   color: var(--board-muted);
 }
@@ -400,8 +408,8 @@ footer.bottom > * {
 .pedal-blue {
   --pedal: #6f8fb5;
   --hi: #86a3c5;
-  --lo: #5a7799;
-  --ink: #14202c;
+  --lo: #6584a9;
+  --ink: #0f1922;
 }
 .pedal-black {
   --pedal: #262626;
@@ -1932,6 +1940,496 @@ th {
 .log-items {
   color: var(--paper-muted);
   font-size: 0.85rem;
+}
+
+/* ---------- Path: the live stage ---------- */
+.led.ok {
+  background: #59d36b;
+  box-shadow: 0 0 10px 3px rgba(89, 211, 107, 0.65);
+}
+/* A red light would vanish on red paint. */
+.pedal-red .led.on,
+.pedal-red .path-dots i.now {
+  background: var(--amber);
+  box-shadow: 0 0 12px 3px rgba(255, 176, 32, 0.85);
+}
+.path-live {
+  z-index: 2; /* the first cable runs out from under it */
+  gap: 12px;
+}
+.path-live .pedal-title {
+  font-size: 2.15rem;
+  text-align: center;
+}
+.path-live .pedal-title.long {
+  font-size: 1.85rem;
+}
+.path-notes-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: -10px 0 -8px;
+  padding: 0 12px;
+  color: inherit;
+  font: 700 1.05rem/1 var(--f-silk);
+  text-underline-offset: 4px;
+}
+.path-goals {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+}
+.path-goal {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 10px;
+  align-items: center;
+  font: 700 1rem/1.2 var(--f-silk);
+}
+.path-goal .led-meter {
+  grid-column: 1 / -1;
+}
+.path-goal-lamp {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font: 700 1rem/1.2 var(--f-silk);
+}
+.path-goal-lamp .led {
+  flex: none;
+}
+.path-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  min-height: 72px;
+}
+.path-card > div:first-child {
+  min-width: 0;
+}
+.path-card b {
+  display: block;
+  font: 1.25rem/1.15 var(--f-display);
+  overflow-wrap: anywhere;
+}
+.path-card b.long {
+  font-size: 1.05rem;
+}
+.path-card span,
+.path-card a:not(.ink-btn) {
+  font: 600 1rem/1.25 var(--f-silk);
+}
+.path-card a:not(.ink-btn) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: -8px 0 -12px;
+  color: inherit;
+  text-underline-offset: 3px;
+}
+.path-card.pass {
+  background: #ffe066;
+}
+.path-card .ink-btn {
+  flex: none;
+}
+.path-card .led-window {
+  flex: none;
+  padding: 7px 8px;
+}
+.path-card .led-digits {
+  --h: 30px;
+  gap: 3px;
+}
+.path-mins {
+  flex: none;
+  font: 700 1.9rem/1 var(--f-silk);
+  text-align: center;
+}
+.path-mins small {
+  display: block;
+  font-size: 0.85rem;
+}
+.path-dots {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+}
+.path-dots i {
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(0, 0, 0, 0.55);
+  border-radius: 50%;
+  background: #4a120c;
+}
+.path-dots i.done {
+  background: #59d36b;
+  box-shadow: 0 0 9px 2px rgba(89, 211, 107, 0.65);
+}
+.path-dots i.now {
+  background: var(--led);
+  box-shadow: 0 0 12px 3px rgba(255, 59, 36, 0.8);
+}
+.path-end .ink-btn {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--pedal);
+}
+.path-end .ink-btn.outline {
+  background: transparent;
+  color: var(--ink);
+}
+
+/* ---------- Path: cables, passed stages, stages ahead ---------- */
+.path-passed,
+.path-chain {
+  position: relative;
+  width: 347px;
+  margin: 0 auto;
+}
+.path-passed {
+  display: flex;
+  gap: 22px;
+  height: 78px;
+  margin-bottom: 4px;
+  padding-left: 6px;
+}
+.path-passed svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+}
+.path-mini {
+  width: 72px;
+  height: 62px;
+  margin: 0;
+  padding: 0;
+  gap: 5px;
+  justify-content: center;
+  border-radius: 9px;
+  font: 700 1.25rem/1 var(--f-silk);
+  text-decoration: none;
+}
+.path-mini i {
+  width: 13px;
+  height: 13px;
+  border: 2px solid rgba(0, 0, 0, 0.55);
+  border-radius: 50%;
+  background: #59d36b;
+  box-shadow: 0 0 10px 3px rgba(89, 211, 107, 0.75);
+}
+.path-chain {
+  margin-top: -26px;
+  margin-bottom: 26px;
+}
+.path-cables {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+.path-small {
+  position: absolute;
+  width: 152px;
+  height: 150px;
+  margin: 0;
+  padding: 26px 10px 12px;
+  gap: 8px;
+  justify-content: space-between;
+  border-radius: 14px;
+  text-align: center;
+  text-decoration: none;
+}
+.path-small b {
+  /* Capped, because these pedals and cables are a drawing of fixed size. */
+  font: min(1.15rem, 20px) / 1.05 var(--f-display);
+}
+.path-knobs {
+  display: flex;
+  gap: 14px;
+}
+.path-knobs i {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%, #4a4a4a, #111 70%);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.6);
+}
+.path-switch {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 30%, #fff, #d2d2d2 28%, #8a8a8a 68%, #4e4e4e);
+  box-shadow: 0 0 0 3px #a6a6a6, 0 0 0 4px #4c4c4c;
+}
+.path-say {
+  position: absolute;
+  margin: 0;
+  font: 600 min(1.02rem, 18px) / 1.25 var(--f-silk);
+}
+.path-say b {
+  display: block;
+  font: min(1rem, 18px) / 1.2 var(--f-marker);
+}
+.path-amp {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 118px;
+  padding: 9px;
+  border-radius: 10px;
+  background: #0d0c0a;
+  box-shadow: inset 0 0 0 2px #3a362e, var(--drop);
+}
+.path-amp div {
+  display: grid;
+  place-content: center;
+  height: 100%;
+  border-radius: 4px;
+  background: repeating-linear-gradient(45deg, #6b5a3a 0 2px, #4c3f28 2px 4px, #7d6a45 4px 5px);
+  color: #fff8e6;
+  font: 600 1.05rem/1.3 var(--f-silk);
+  text-align: center;
+  text-shadow: 0 1px 3px #000, 0 0 8px #000;
+}
+.path-amp b {
+  font: 1.3rem/1.2 var(--f-display);
+}
+.path-amp.lit {
+  box-shadow: inset 0 0 0 2px #e3a622, 0 0 34px 4px rgba(255, 190, 70, 0.5);
+}
+.path-amp.lit div {
+  text-shadow: 0 1px 3px #000, 0 0 4px #000, 0 0 8px #000, 0 0 12px #000;
+  background: repeating-linear-gradient(45deg, #b8924a 0 2px, #8a6a30 2px 4px, #d4ad60 4px 5px);
+}
+.just-play .pedal-title {
+  font-size: 1.6rem;
+}
+.just-play .stomp-row {
+  padding-top: 0;
+}
+.just-play .pedal-link {
+  border: 0;
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* ---------- Path: notes and setlist sheets ---------- */
+.paper .back,
+.board-back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font: 700 1rem var(--f-type);
+  text-decoration: none;
+}
+.board-back {
+  margin: -6px 6px 12px;
+  color: var(--board-ink);
+}
+.stage-notes .back,
+.my-set .back {
+  margin-top: -8px;
+}
+.stage-title {
+  margin: 0 0 10px;
+  font: 1.55rem/1.1 var(--f-display);
+}
+.my-set .stage-title {
+  color: var(--red);
+  font: 1.6rem/1.2 var(--f-marker);
+}
+.note-flag {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  background: #ffe066;
+  color: #1d1a14;
+  font: 600 1.02rem/1.3 var(--f-silk);
+}
+.note-flag.board {
+  position: relative;
+  box-shadow: 0 5px 9px -4px rgba(0, 0, 0, 0.6);
+  rotate: -0.6deg;
+}
+.mini-chords {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  max-width: 440px;
+  margin: 4px 0 12px;
+}
+.mini-chord {
+  margin: 0;
+  text-align: center;
+}
+.mini-chord figcaption {
+  margin-bottom: 4px;
+  font: 700 1.05rem/1 var(--f-silk);
+}
+.mini-chord svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.stage-notes .tab-view pre {
+  font-size: 0.9rem;
+  line-height: 1.25;
+}
+.note-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px dashed var(--paper-line);
+}
+.note-row > div:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.note-row b {
+  display: block;
+}
+.note-row .led-meter {
+  max-width: 320px;
+  margin-top: 5px;
+}
+.note-row .ink-btn {
+  flex: none;
+  padding: 4px 14px;
+}
+a.ink-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+.paper a.ink-btn:not(.outline),
+.sticker a.ink-btn {
+  color: var(--paper);
+}
+.ink-btn.wide {
+  width: 100%;
+  margin-top: 10px;
+}
+.stage-stamp {
+  display: block;
+  min-height: 54px;
+  margin: 14px auto 2px;
+}
+.stage-stamp.off {
+  border-style: dashed;
+  border-color: var(--paper-muted);
+  color: var(--paper-muted);
+}
+.set-row {
+  display: grid;
+  grid-template-columns: 44px 1fr auto;
+  gap: 8px;
+  align-items: center;
+  min-height: 60px;
+  padding: 7px 0;
+  border-top: 1px dashed var(--paper-line);
+}
+.set-row b {
+  display: block;
+  font: 700 1.02rem/1.2 var(--f-type);
+  overflow-wrap: anywhere;
+}
+.set-row small {
+  color: var(--paper-muted);
+  font: 400 0.92rem/1.25 var(--f-type);
+}
+.set-row .link {
+  min-width: 44px;
+  padding: 0 4px;
+  font: 700 0.95rem var(--f-type);
+}
+.set-check {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.set-check i {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2.5px solid var(--paper-ink);
+  border-radius: 3px;
+  color: var(--red);
+  font: 1.5rem/1 var(--f-marker);
+}
+.set-check:disabled {
+  opacity: 0.4;
+}
+.set-edit {
+  padding: 12px 0 14px;
+  border-top: 1px dashed var(--paper-line);
+}
+.set-edit label {
+  display: block;
+  margin-bottom: 6px;
+  font: 700 1rem/1.3 var(--f-type);
+}
+.set-edit input {
+  width: 100%;
+  min-height: 50px;
+  padding: 0 12px;
+  border: 2.5px solid var(--paper-ink);
+  border-radius: 4px;
+  background: #fffdf6;
+  color: var(--paper-ink);
+  font: 700 1.1rem var(--f-type);
+}
+.set-ideas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
+  margin: 4px 0 8px;
+}
+.set-ideas button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--red);
+  font: 1rem var(--f-marker);
+  text-align: left;
+}
+.set-buttons {
+  display: flex;
+  gap: 10px;
+}
+.set-buttons .ink-btn {
+  flex: 1;
+}
+.set-buttons .ink-btn:disabled {
+  opacity: 0.45;
+}
+.paper .set-foot {
+  margin-top: 12px;
+}
+
+/* The cable drawing has a fixed width, so it shrinks as a whole. */
+@media (max-width: 374px) {
+  .path-passed,
+  .path-chain {
+    zoom: 0.94;
+  }
+}
+@media (max-width: 345px) {
+  .path-passed,
+  .path-chain {
+    zoom: 0.85;
+  }
 }
 
 /* ---------- Small phones ---------- */

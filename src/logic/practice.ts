@@ -8,6 +8,9 @@ export interface RoutineItem {
   exerciseId?: string;
   label: string;
   minutes: number;
+  /** Path items only: how to spend the time, and where the drill is. */
+  detail?: string;
+  href?: string;
 }
 
 export interface Session {
@@ -24,6 +27,8 @@ export interface Session {
   visited: string[];
   maxBpm: number | null;
   done: boolean;
+  /** Set when the session runs a path stage: its items, fixed at the start. Otherwise the saved routine is used. */
+  plan?: RoutineItem[];
 }
 
 export interface LogEntry {
@@ -39,13 +44,14 @@ export function elapsed(s: Session, now: number): number {
   return s.bankedMs + (s.resumedAt === null ? 0 : Math.max(0, now - s.resumedAt));
 }
 
-export function startSession(now: number, routine: RoutineItem[] | null): Session {
-  const first = routine?.[0];
+/** `index` starts partway through, e.g. when today's plan is picked up again. */
+export function startSession(now: number, routine: RoutineItem[] | null, index = 0): Session {
+  const first = routine?.[index];
   return {
     startedAt: now,
     bankedMs: 0,
     resumedAt: now,
-    index: first ? 0 : null,
+    index: first ? index : null,
     itemStartMs: 0,
     visited: first ? [first.label] : ['Free practice'],
     maxBpm: null,

@@ -11,6 +11,8 @@ export interface Voicing {
   barre?: { fret: number; from: number; to: number };
   /** First fret drawn in the diagram (1 = nut shown). */
   baseFret: number;
+  /** Ring finger and pinky stay put between these shapes (see chordShapes.ts). */
+  easy?: true;
 }
 
 const DIAGRAM_FRETS = 5;
@@ -28,7 +30,15 @@ export function voicingsFor(rootPc: number, qualityId: string, tuning: Tuning = 
   const out: Voicing[] = [];
   for (const s of OPEN_SHAPES) {
     if (s.quality !== qualityId || pcOf(parseNote(s.root)) !== mod12(rootPc)) continue;
-    out.push({ id: `open-${s.root}-${s.quality}`, label: 'Open position', frets: s.frets, fingers: s.fingers, barre: s.barre, baseFret: baseFretFor(s.frets) });
+    out.push({
+      id: `open-${s.root}-${s.quality}${s.easy ? '-easy' : ''}`,
+      label: s.easy ? 'Open, ring and pinky stay' : 'Open position',
+      frets: s.frets,
+      fingers: s.fingers,
+      barre: s.barre,
+      baseFret: baseFretFor(s.frets),
+      ...(s.easy && { easy: s.easy }),
+    });
   }
   const open = openPcs(tuning);
   const movable = MOVABLE_SHAPES.filter((s) => s.quality === qualityId)
@@ -52,4 +62,9 @@ export function voicingsFor(rootPc: number, qualityId: string, tuning: Tuning = 
     if (!out.some((o) => o.frets.join() === v.frets.join())) out.push(v);
   }
   return out;
+}
+
+/** The version of a chord where ring finger and pinky never move, if it has one. */
+export function easyVoicing(rootPc: number, qualityId: string): Voicing | undefined {
+  return voicingsFor(rootPc, qualityId).find((v) => v.easy);
 }

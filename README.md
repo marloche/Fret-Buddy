@@ -1,6 +1,6 @@
 # Fret Buddy
 
-Guitar practice app: a metronome that keeps playing while you browse chords, scales, finger exercises, warmups and short lessons. Works on desktop and phone, installable, offline after the first visit.
+Guitar practice app: a metronome that keeps playing while you browse chords, scales, finger exercises, warmups and short lessons, plus a four-stage path from "knows some riffs" to playing a set for someone. Works on desktop and phone, installable, offline after the first visit.
 
 ## Setup
 
@@ -23,6 +23,7 @@ npm run preview   # serve dist/ (service worker active here, not in dev)
 src/
   logic/     tempo.ts, tap.ts, trainer.ts   pure metronome math (tested)
              practice.ts                     session clock, routine progress, log summary (tested)
+             path.ts                         stages, goals, today's plan, the five-song set (tested)
   audio/     scheduler.ts                    Web Audio lookahead scheduler
              click.ts, chime.ts              synthesized click and "next item" chime
              wakeLock.ts                     keeps the screen on while playing or practicing
@@ -31,11 +32,12 @@ src/
              fretboard.ts                    tuning → notes on the neck
              voicings.ts                     chord shapes → voicings for any root
              tab.ts                          note lists → aligned text tab, pattern helpers
-  data/      scaleTypes.ts, chordQualities.ts, chordShapes.ts, exercises.ts, lessons.ts   content only
+  data/      scaleTypes.ts, chordQualities.ts, chordShapes.ts, exercises.ts, lessons.ts, pathStages.ts   content only
   ui/        Fretboard.tsx, ChordDiagram.tsx, TabView.tsx   diagrams and tab
              MetronomeContext.tsx            one engine for the whole app
              PracticeContext.tsx             practice session, routine and log (survives tab switches and reloads)
              MetronomeBar.tsx                always-visible bar
+             path/                           the Path tab: live pedal, cables, stage notes, set
              pages/                          one component per tab
   store.ts                                   localStorage, keys prefixed "fret-buddy:"
 ```
@@ -60,6 +62,7 @@ Degrees count up from the root (`b3` = minor third, `#4` = raised fourth). The n
 
 **A chord shape.** Shapes live in `src/data/chordShapes.ts`. Strings run low E → high e, `null` = muted, `0` = open:
 - `OPEN_SHAPES`: one chord at its real frets, e.g. `{ root: 'G', quality: 'maj', frets: [3, 2, 0, 0, 0, 3], fingers: [2, 1, null, null, null, 3] }`.
+  `easy: true` marks shapes where ring finger and pinky hold fret 3 of the top two strings; the Changes drill shows those when both chords have one.
 - `MOVABLE_SHAPES`: frets relative to the root on `rootString` (0 = low E, 1 = A). These slide to every key automatically.
 
 The tests check every shape: only chord tones, root in the bass, the 3rd/7th/etc. present, a finger on every fretted string, and no stretch wider than 5 frets.

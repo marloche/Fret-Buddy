@@ -33,6 +33,14 @@ describe('session clock', () => {
     expect(elapsed(s, T0 + 10 * MIN + 5_000)).toBe(35_000);
   });
 
+  it('can start partway through a routine', () => {
+    const s = startSession(T0, routine, 1);
+    expect(s.index).toBe(1);
+    expect(s.visited).toEqual(['Song']);
+    expect(itemRemaining(s, routine, T0 + MIN)).toBe(2 * MIN);
+    expect(goTo(s, routine, 2, T0 + MIN).done).toBe(true);
+  });
+
   it('pausing or resuming twice changes nothing', () => {
     const s = pause(startSession(T0, null), T0 + 1000);
     expect(pause(s, T0 + 9000)).toBe(s);

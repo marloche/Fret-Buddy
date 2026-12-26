@@ -21,6 +21,20 @@ export function parsePairKey(key: string): [ChordRef, ChordRef] | null {
   return [a, b];
 }
 
+/** The pair as part of a web address, e.g. "7.maj-0.add9", so a link can open the drill on it. */
+export function pairSlug(a: ChordRef, b: ChordRef): string {
+  return `${a.root}.${a.quality}-${b.root}.${b.quality}`;
+}
+
+export function parsePairSlug(slug: string | undefined): [ChordRef, ChordRef] | null {
+  const m = slug?.match(/^(\d+)\.(\w+)-(\d+)\.(\w+)$/);
+  if (!m || Number(m[1]) > 11 || Number(m[3]) > 11) return null;
+  return [
+    { root: Number(m[1]), quality: m[2] },
+    { root: Number(m[3]), quality: m[4] },
+  ];
+}
+
 export type RoundPhase = 'countdown' | 'running' | 'done';
 
 /** Where a round is, `elapsedMs` after Go: a 3-2-1 countdown, then the minute. `left` is whole seconds left in that phase. */

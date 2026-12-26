@@ -25,6 +25,17 @@ export function save<T>(key: string, value: T): void {
   }
 }
 
+/** False when the browser refuses to keep anything (private mode, full storage). */
+export function canSave(): boolean {
+  try {
+    localStorage.setItem(PREFIX + 'probe', '1');
+    localStorage.removeItem(PREFIX + 'probe');
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** useState that remembers its value across reloads. */
 export function useStored<T>(key: string, fallback: T): [T, Dispatch<SetStateAction<T>>] {
   const [value, setValue] = useState<T>(() => load(key, fallback));
