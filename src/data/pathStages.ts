@@ -122,7 +122,7 @@ export const PATH_STAGES: PathStage[] = [
       playOne,
     ],
     goals: [
-      { type: 'yes', id: 'named', label: 'Someone named the tune', title: 'Someone named the tune', no: 'You can’t give a hint', yes: 'They got it' },
+      { type: 'yes', id: 'named', label: 'Someone named the tune', title: 'Someone named the tune', no: 'Pick one they know, give no hints', yes: 'They got it' },
     ],
     shapes: [],
     notes: [],
@@ -187,9 +187,9 @@ export interface SetSlot {
 }
 
 export const SET_SLOTS: SetSlot[] = [
-  { kind: 'Strummed', hint: 'Strummed, stage 1', song: '', ideas: ['Wonderwall', 'Good Riddance', 'Zombie'] },
-  { kind: 'Strummed', hint: 'Strummed, stage 2', song: 'Stand By Me', ideas: ['Stand By Me', 'Riptide', 'Let It Be'] },
-  { kind: 'Riff', hint: 'The riff, stage 2', song: 'Seven Nation Army', ideas: ['Seven Nation Army', 'Smoke on the Water', 'Sunshine of Your Love'] },
-  { kind: 'Picked', hint: 'Picked, stage 2', song: 'House of the Rising Sun', ideas: ['House of the Rising Sun', 'Hallelujah', 'Nothing Else Matters'] },
-  { kind: 'Melody', hint: 'Melody and chords, stage 3', song: 'Can’t Help Falling in Love', ideas: ['Can’t Help Falling in Love', 'Happy Birthday', 'Amazing Grace'] },
+  { kind: 'Strummed', hint: 'Strummed, stage 1', song: '', ideas: ['Let The Light In', 'Wonderwall', 'Good Riddance'] },
+  { kind: 'Strummed', hint: 'Strummed, stage 2', song: 'Creep', ideas: ['Creep', 'When the Sun Hits', 'Stand By Me'] },
+  { kind: 'Riff', hint: 'The riff, stage 2', song: 'Falling Away from Me', ideas: ['Falling Away from Me', 'Freak on a Leash', 'Seven Nation Army'] },
+  { kind: 'Picked', hint: 'Picked, stage 2', song: 'Dagger', ideas: ['Dagger', 'Street Spirit', 'Nothing Else Matters'] },
+  { kind: 'Melody', hint: 'Melody and chords, stage 3', song: 'Fly Love', ideas: ['Fly Love', 'Can’t Help Falling in Love', 'Happy Birthday'] },
 ];

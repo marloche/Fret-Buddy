@@ -16,6 +16,8 @@ export interface PathState {
   known: boolean[];
   /** How far today's plan got. Ignored once the date changes. */
   today: { date: string; at: number; ms: number } | null;
+  /** Which edition of the starter songs this was saved with. Missing in the first one. */
+  edition?: number;
 }
 
 export const LAST_STAGE = PATH_STAGES.length;
@@ -27,7 +29,18 @@ export const DEFAULT_PATH: PathState = {
   songs: SET_SLOTS.map((s) => s.song),
   known: SET_SLOTS.map(() => false),
   today: null,
+  edition: 2,
 };
+
+/** Starter songs of the first edition. Slot 1 was empty, as it is now. */
+const FIRST_SONGS = ['', 'Stand By Me', 'Seven Nation Army', 'House of the Rising Sun', 'Can’t Help Falling in Love'];
+
+/** Swaps leftover first-edition starter songs for the current ones, once. Songs you picked or ticked stay. */
+export function upgradeSongs(saved: Partial<PathState>): PathState {
+  const s = { ...DEFAULT_PATH, ...saved };
+  if (saved.edition) return s;
+  return { ...s, edition: 2, songs: s.songs.map((x, i) => (x === FIRST_SONGS[i] && !s.known[i] ? SET_SLOTS[i].song : x)) };
+}
 
 /** The stage to practice. After the last goal you keep practicing the last stage. */
 export function stageOf(id: number): PathStage {

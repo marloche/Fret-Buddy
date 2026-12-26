@@ -18,6 +18,7 @@ import {
   swapSong,
   todayAt,
   toggleKnown,
+  upgradeSongs,
   type PathState,
 } from './path';
 import { totalMinutes } from './practice';
@@ -143,10 +144,29 @@ describe('the set', () => {
     const s = toggleKnown(DEFAULT_PATH, 1);
     expect(s.known[1]).toBe(true);
     expect(swapSong(s, 1, '   ')).toBe(s);
-    expect(swapSong(s, 1, 'Stand By Me')).toBe(s);
+    expect(swapSong(s, 1, s.songs[1])).toBe(s);
     const t = swapSong(s, 1, 'Riptide');
     expect(t.songs[1]).toBe('Riptide');
     expect(t.known[1]).toBe(false);
+  });
+
+  it('replaces old starter songs once, but never one you picked or know', () => {
+    const old = {
+      stage: 2,
+      yes: { song: true },
+      songs: ['Wonderwall', 'Stand By Me', 'Seven Nation Army', 'Zombie', 'Can’t Help Falling in Love'],
+      known: [true, false, true, false, false],
+      today: null,
+    };
+    const s = upgradeSongs(old);
+    expect(s.songs).toEqual(['Wonderwall', SET_SLOTS[1].song, 'Seven Nation Army', 'Zombie', SET_SLOTS[4].song]);
+    expect(s).toMatchObject({ stage: 2, yes: old.yes, known: old.known });
+    const back = swapSong(s, 1, 'Stand By Me');
+    expect(upgradeSongs(back)).toEqual(back);
+  });
+
+  it('every starter song is also one of its slot’s ideas', () => {
+    for (const x of SET_SLOTS) if (x.song) expect(x.ideas).toContain(x.song);
   });
 
   it('an empty slot cannot be ticked', () => {

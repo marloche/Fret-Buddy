@@ -1,4 +1,5 @@
 // The stage you're on, as one pedal: goals, the one thing to do now, and a switch to start.
+import { SET_SLOTS } from '../../data/pathStages';
 import { localDate } from '../../logic/bests';
 import { goalsFor, goToStage, isReady, LAST_STAGE, planFor, stageOf, todayAt, type Goal } from '../../logic/path';
 import { formatClock, itemRemaining } from '../../logic/practice';
@@ -84,7 +85,7 @@ export function LivePedal() {
         <div className="sticker path-card">
           <div>
             <b>Pick a first song</b>
-            <span>Wonderwall fits this stage</span>
+            <span>{SET_SLOTS[0].ideas[0]} fits this stage</span>
           </div>
           <a className="ink-btn" href="#/practice/set">
             Pick
