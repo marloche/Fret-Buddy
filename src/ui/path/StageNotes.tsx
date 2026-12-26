@@ -125,6 +125,16 @@ export function StageNotes({ id }: { id: number }) {
             )}
           </Row>
         )}
+        {stage.songSteps && (
+          <>
+            <h2 className="lesson-h">{stage.songSteps.title}</h2>
+            <ol className="steps">
+              {stage.songSteps.steps.map((s) => (
+                <li key={s}>{s}</li>
+              ))}
+            </ol>
+          </>
+        )}
         {stage.id === 4 && (
           <Row title="My set" sub={`${path.songs.filter(Boolean).length} songs`}>
             {here && (

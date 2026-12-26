@@ -43,6 +43,8 @@ export interface PathStage {
   tab?: { title: string; systems: string[] };
   /** Song slot the notes offer to swap, with a line under it. */
   song?: { slot: number; hint: string };
+  /** Numbered steps under the song, e.g. how to start singing over it. */
+  songSteps?: { title: string; steps: string[] };
 }
 
 const c = (root: number, quality = 'maj'): ChordRef => ({ root, quality });
@@ -84,6 +86,15 @@ export const PATH_STAGES: PathStage[] = [
       'Chord late? Strum the open strings and land the next beat.',
     ],
     song: { slot: 0, hint: 'Pick one that fits these shapes' },
+    songSteps: {
+      title: 'Add your voice',
+      steps: [
+        'Play the chords without looking.',
+        'Hum the tune over them.',
+        'Sing the words, one strum per chord.',
+        'Sing with the full strum. This is the one that counts.',
+      ],
+    },
   },
   {
     id: 2,
